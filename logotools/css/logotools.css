@@ -1,0 +1,280 @@
+/*!
+ * LogoTools · styles  v1.0.0
+ * 所有 class 皆以 lt- 開頭，不會影響既有專案；顏色 / 尺寸都可用 CSS 變數覆寫。
+ */
+
+:root {
+  --lt-inset-scale: 0.8;          /* 預設內縮 80%：Logo 佔可用範圍 80% */
+  --lt-slot-bg: #fff;             /* 沒有偵測到背景色時的 slot 底色 */
+  --lt-accent: #ee4d2d;
+  --lt-focus: #2f80ed;
+  --lt-pending-color: #111;
+  --lt-pending-size: 16px;
+  --lt-menu-bg: #fff;
+  --lt-menu-text: #1d2129;
+  --lt-menu-hover: #f2f3f5;
+  --lt-menu-danger: #d4380d;
+  --lt-hint-bg: rgba(24, 30, 42, 0.92);
+  --lt-hint-text: #f4f6fa;
+  --lt-hint-muted: rgba(244, 246, 250, 0.68);
+  --lt-hint-line: rgba(255, 255, 255, 0.12);
+  --lt-hint-accent: #ffb04a;
+}
+
+/* ------------------------------------------------------------------ *
+ * Slot（Logo 容器）
+ * 尺寸由宿主決定；.lt-slot--pill 提供原日曆專案的膠囊尺寸
+ * ------------------------------------------------------------------ */
+.lt-slot {
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background-color: var(--lt-slot-bg);
+  --lt-user-scale: 1;
+}
+.lt-slot:focus { outline: none; }
+.lt-slot:focus-visible { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--lt-focus); }
+
+.lt-slot--pill {
+  width: 125px;
+  height: 49px;
+  padding: 4px;
+  border-radius: 999px;
+  flex: 0 0 auto;
+}
+
+/* 圖片：先貼高，太寬改貼寬；transform = 內縮 × 使用者縮放 */
+.lt-slot > .lt-img {
+  display: block;
+  object-fit: contain;
+  transform-origin: center center;
+  transform: scale(var(--lt-inset-scale, 0.8)) scale(var(--lt-user-scale, 1));
+  transition: transform 0.06s linear;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-user-drag: none;
+  touch-action: none;
+  cursor: grab;
+}
+.lt-slot.lt-is-dragging > .lt-img { cursor: grabbing; transition: none; }
+.lt-slot > .lt-img.lt-fit-height { width: auto; height: 100%; max-width: 100%; max-height: 100%; }
+.lt-slot > .lt-img.lt-fit-width  { width: 100%; height: auto; max-width: 100%; max-height: 100%; }
+.lt-slot[data-lt-static] > .lt-img { cursor: default; }
+
+/* 待補 */
+.lt-slot.lt-is-pending {
+  color: var(--lt-pending-color);
+  font-size: var(--lt-pending-size);
+  font-weight: 900;
+  line-height: 1.1;
+  text-align: center;
+  cursor: text;
+}
+
+/* 處理中 */
+.lt-slot.lt-is-busy::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2px solid rgba(0, 0, 0, 0.12);
+  border-top-color: var(--lt-accent);
+  animation: lt-spin 0.8s linear infinite;
+}
+.lt-slot.lt-is-busy > * { opacity: 0.25; }
+
+/* 拖放檔案中 */
+.lt-slot.lt-is-dropping { box-shadow: inset 0 0 0 2px var(--lt-accent); }
+
+/* 已移除：保留佔位，不讓其他欄位位移；滑過顯示虛線，可右鍵復原 */
+.lt-is-removed { opacity: 0 !important; }
+.lt-is-removed:hover {
+  opacity: 0.35 !important;
+  outline: 1px dashed rgba(0, 0, 0, 0.45);
+  outline-offset: 2px;
+}
+
+/* ------------------------------------------------------------------ *
+ * 右鍵選單
+ * ------------------------------------------------------------------ */
+.lt-menu {
+  position: fixed;
+  z-index: 20000;
+  min-width: 188px;
+  padding: 6px;
+  border-radius: 10px;
+  background: var(--lt-menu-bg);
+  color: var(--lt-menu-text);
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.2);
+  font: 600 13px/1.4 system-ui, -apple-system, "Segoe UI", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+  user-select: none;
+  animation: lt-pop 0.12s ease-out;
+}
+.lt-menu-item {
+  display: block;
+  width: 100%;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.lt-menu-item:hover, .lt-menu-item:focus-visible { background: var(--lt-menu-hover); outline: none; }
+.lt-menu-item:disabled { opacity: 0.45; cursor: default; background: none; }
+.lt-menu-item--danger { color: var(--lt-menu-danger); }
+.lt-menu-sep { height: 1px; margin: 5px 6px; background: rgba(0, 0, 0, 0.08); }
+
+/* ------------------------------------------------------------------ *
+ * 畫布旁動態提醒
+ * ------------------------------------------------------------------ */
+.lt-hint {
+  position: fixed;
+  left: 0;
+  top: 0;
+  font: 13px/1.45 system-ui, -apple-system, "Segoe UI", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+  color: var(--lt-hint-text);
+  transition: opacity 0.2s ease;
+  will-change: transform;
+}
+.lt-hint--offscreen { opacity: 0; pointer-events: none; }
+
+.lt-hint-card {
+  width: 232px;
+  box-sizing: border-box;
+  padding: 12px 14px 12px;
+  border-radius: 16px;
+  background: var(--lt-hint-bg);
+  border: 1px solid var(--lt-hint-line);
+  box-shadow: 0 12px 30px rgba(10, 14, 22, 0.28);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  transition: box-shadow 0.2s ease, border-color 0.2s ease;
+}
+.lt-hint--active .lt-hint-card,
+.lt-hint--flash .lt-hint-card {
+  border-color: color-mix(in srgb, var(--lt-hint-accent) 60%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--lt-hint-accent) 22%, transparent), 0 12px 30px rgba(10, 14, 22, 0.3);
+}
+.lt-hint--pulse .lt-hint-meter-val { animation: lt-bump 0.25s ease-out; }
+
+.lt-hint-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.lt-hint-kicker { font-size: 11px; letter-spacing: 0.04em; color: var(--lt-hint-muted); }
+.lt-hint-close {
+  width: 22px; height: 22px; padding: 0;
+  border: 0; border-radius: 6px;
+  background: transparent; color: var(--lt-hint-muted);
+  font: 700 16px/22px system-ui, sans-serif;
+  cursor: pointer;
+}
+.lt-hint-close:hover { background: rgba(255, 255, 255, 0.1); color: var(--lt-hint-text); }
+
+.lt-hint-stage {
+  height: 74px;
+  margin: 6px 0 6px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.05);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+.lt-hint-anim { width: 68px; height: 68px; animation: lt-fade 0.28s ease-out; }
+.lt-hint-anim svg { width: 100%; height: 100%; overflow: visible; }
+
+.lt-hint-copy { display: grid; gap: 1px; min-height: 40px; }
+.lt-hint-title { font-size: 13.5px; font-weight: 700; color: var(--lt-hint-text); }
+.lt-hint-text { font-size: 12px; color: var(--lt-hint-muted); }
+
+.lt-hint-meter { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+.lt-hint-meter[hidden] { display: none; }
+.lt-hint-meter-bar { flex: 1; height: 4px; border-radius: 4px; background: rgba(255, 255, 255, 0.14); overflow: hidden; }
+.lt-hint-meter-bar i { display: block; height: 100%; width: 27%; background: var(--lt-hint-accent); border-radius: inherit; transition: width 0.08s linear; }
+.lt-hint-meter-val { min-width: 42px; text-align: right; font-variant-numeric: tabular-nums; color: var(--lt-hint-accent); }
+
+.lt-hint-dots { display: flex; gap: 6px; margin-top: 10px; }
+.lt-hint-dot {
+  width: 6px; height: 6px; padding: 0;
+  border: 0; border-radius: 6px;
+  background: rgba(255, 255, 255, 0.25);
+  cursor: pointer;
+  transition: width 0.2s ease, background 0.2s ease;
+}
+.lt-hint-dot.is-on { width: 18px; background: var(--lt-hint-accent); }
+
+/* 收合成圓鈕 */
+.lt-hint-fab {
+  display: none;
+  position: relative;
+  width: 44px; height: 44px; padding: 7px;
+  border: 1px solid var(--lt-hint-line);
+  border-radius: 50%;
+  background: var(--lt-hint-bg);
+  box-shadow: 0 8px 20px rgba(10, 14, 22, 0.28);
+  cursor: pointer;
+  animation: lt-breathe 2.4s ease-in-out infinite;
+}
+.lt-hint-fab svg { width: 100%; height: 100%; }
+.lt-hint-badge {
+  position: absolute; top: 2px; right: 2px;
+  width: 9px; height: 9px; border-radius: 50%;
+  background: #35d07f; box-shadow: 0 0 0 2px var(--lt-hint-bg);
+  transform: scale(0); transition: transform 0.2s ease;
+}
+.lt-hint--badge .lt-hint-badge { transform: scale(1); }
+.lt-hint--compact .lt-hint-card { display: none; }
+.lt-hint--compact .lt-hint-fab { display: block; }
+
+/* ---------- SVG 圖示共用筆觸 ---------- */
+.lt-hint svg * { vector-effect: non-scaling-stroke; }
+.lt-i-body, .lt-i-card, .lt-i-ring { fill: none; stroke: currentColor; stroke-width: 2.2; }
+.lt-i-line, .lt-i-row, .lt-i-track { stroke: currentColor; stroke-width: 2; stroke-linecap: round; opacity: 0.55; }
+.lt-i-track { opacity: 0.3; }
+.lt-i-wheel, .lt-i-knob { fill: var(--lt-hint-accent); }
+.lt-i-btn { fill: var(--lt-hint-accent); opacity: 0.85; }
+.lt-i-arrow, .lt-i-check { fill: none; stroke: var(--lt-hint-accent); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.lt-i-sign { fill: currentColor; font: 700 15px system-ui, sans-serif; opacity: 0.7; }
+
+/* 滾輪：滾輪上下滑、上下箭頭交替亮 */
+.lt-hint-anim--wheel .lt-i-wheel, .lt-hint-fab .lt-i-wheel { animation: lt-wheel 1.6s ease-in-out infinite; }
+.lt-hint-anim--wheel .lt-i-up { animation: lt-blink 1.6s ease-in-out infinite; }
+.lt-hint-anim--wheel .lt-i-down { animation: lt-blink 1.6s ease-in-out infinite 0.8s; }
+/* 拖曳：滑鼠按下 → 左右拖 */
+.lt-hint-anim--drag .lt-i-knob { animation: lt-knob 1.8s ease-in-out infinite; }
+.lt-hint-anim--drag .lt-i-mouse { animation: lt-mouse 1.8s ease-in-out infinite; }
+.lt-hint-anim--drag .lt-i-btn { animation: lt-press 1.8s ease-in-out infinite; }
+.lt-hint-anim--drag .lt-i-left { animation: lt-blink 1.8s ease-in-out infinite 0.9s; }
+.lt-hint-anim--drag .lt-i-right { animation: lt-blink 1.8s ease-in-out infinite; }
+/* 右鍵：右鍵閃 → 選單彈出 */
+.lt-hint-anim--menu .lt-i-btn-right { animation: lt-press 2s ease-in-out infinite; }
+.lt-hint-anim--menu .lt-i-pop { transform-origin: 34px 20px; animation: lt-popup 2s ease-in-out infinite; }
+/* 完成：打勾 */
+.lt-hint-anim--done .lt-i-ring { stroke: #35d07f; }
+.lt-hint-anim--done .lt-i-check { stroke: #35d07f; stroke-dasharray: 40; stroke-dashoffset: 40; animation: lt-draw 0.45s ease-out 0.08s forwards; }
+
+@keyframes lt-spin { to { transform: rotate(360deg); } }
+@keyframes lt-pop { from { opacity: 0; transform: translateY(-4px) scale(0.98); } }
+@keyframes lt-fade { from { opacity: 0; transform: translateY(4px); } }
+@keyframes lt-bump { 50% { transform: scale(1.15); } }
+@keyframes lt-breathe { 50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--lt-hint-accent) 18%, transparent), 0 8px 20px rgba(10, 14, 22, 0.28); } }
+@keyframes lt-wheel { 0%, 100% { transform: translateY(-3px); } 50% { transform: translateY(5px); } }
+@keyframes lt-blink { 0%, 100% { opacity: 0.25; } 50% { opacity: 1; } }
+@keyframes lt-knob { 0%, 15% { transform: translateX(0); } 50%, 60% { transform: translateX(24px); } 95%, 100% { transform: translateX(0); } }
+@keyframes lt-mouse { 0%, 15% { transform: translateX(-12px); } 50%, 60% { transform: translateX(12px); } 95%, 100% { transform: translateX(-12px); } }
+@keyframes lt-press { 0%, 10%, 90%, 100% { opacity: 0.25; } 20%, 80% { opacity: 1; } }
+@keyframes lt-popup { 0%, 25% { opacity: 0; transform: scale(0.6); } 40%, 85% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(1); } }
+@keyframes lt-draw { to { stroke-dashoffset: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .lt-hint *, .lt-hint-fab, .lt-menu { animation: none !important; transition: none !important; }
+  .lt-hint-anim--done .lt-i-check { stroke-dashoffset: 0; }
+}
