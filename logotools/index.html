@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LogoTools Demo</title>
+  <meta name="description" content="LOGO 匯入後自動判斷背景色、裁切實際範圍、內縮 80% 放入並回填背景色；內建右鍵編輯、滾輪／拖曳縮放與畫布旁動態提醒。">
+
+  <!-- 正式專案只需要這一支 CSS -->
+  <link rel="stylesheet" href="css/logotools.css">
+  <!-- 以下只給 demo 頁 -->
+  <link rel="stylesheet" href="demo/demo.css">
+</head>
+<body>
+  <div class="app">
+    <!-- ============================== 側邊工具列 ============================== -->
+    <aside class="side" aria-label="工具列">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">LT</div>
+        <div>
+          <div class="brand-name">LogoTools</div>
+          <div class="brand-sub">Logo 自動裁切・套用工具組 v1.0</div>
+        </div>
+      </div>
+
+      <button class="btn btn-demo" id="demoBtn" type="button">
+        <b>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+          一鍵 Demo
+        </b>
+        <small>產生 9 張虛構品牌 Logo＋工單，走完整匯入流程</small>
+      </button>
+
+      <section class="side-sec" aria-labelledby="secImport">
+        <h2 id="secImport">匯入</h2>
+        <div class="btn-grid">
+          <button class="btn" id="ticketBtn" type="button">匯入工單<small>Excel / CSV</small></button>
+          <button class="btn" id="imagesBtn" type="button">匯入 Logo 圖片<small>可多選・含 PSD</small></button>
+          <button class="btn" id="folderBtn" type="button">匯入 Logo 資料夾<small>整個資料夾</small></button>
+          <button class="btn btn-ghost" id="clearBtn" type="button">清除全部<small>重新開始</small></button>
+        </div>
+        <div class="sheet-pick" id="sheetPick" hidden>
+          <label>工單頁簽（新 → 舊）<select id="sheetSelect"></select></label>
+        </div>
+        <div class="file-info">
+          <span>工單：<b id="ticketName">尚未匯入</b></span>
+          <span>圖片：<b id="imgCount">0</b> 張</span>
+        </div>
+        <div class="dl-links">
+          <a href="#" id="dlCsv">下載範例工單 CSV</a>
+          <a href="#" id="dlZip">下載示範素材包 ZIP</a>
+        </div>
+        <input id="ticketInput" type="file" accept=".xlsx,.xls,.xlsm,.csv,.tsv,.txt" hidden>
+        <input id="imagesInput" type="file" accept="image/*,.psd,.png_" multiple hidden>
+        <input id="folderInput" type="file" webkitdirectory directory multiple hidden>
+      </section>
+
+      <section class="side-sec" aria-labelledby="secParams">
+        <h2 id="secParams">參數</h2>
+        <label class="field">
+          <span>內縮比例 <output id="insetOut">80%</output></span>
+          <input id="insetRange" type="range" min="50" max="100" step="1" value="80">
+          <small>Logo 佔容器可用範圍的比例，預設 80%</small>
+        </label>
+        <label class="field">
+          <span>背景容許差 <output id="tolOut">48</output></span>
+          <input id="tolRange" type="range" min="8" max="120" step="1" value="48">
+          <small>JPEG 背景不均可調高；裁切吃到 Logo 就調低</small>
+        </label>
+        <label class="field">
+          <span>滾輪縮放</span>
+          <select id="wheelMode">
+            <option value="">游標在 Logo 上直接滾動</option>
+            <option value="alt">按住 Alt + 滾輪</option>
+            <option value="ctrl">按住 Ctrl + 滾輪</option>
+          </select>
+        </label>
+      </section>
+
+      <section class="side-sec" aria-labelledby="secFlow">
+        <h2 id="secFlow">匯入後自動流程</h2>
+        <ol class="flow">
+          <li><b>判斷背景色並保存</b>統計四邊主色；透明底或四邊不一致則記為白色</li>
+          <li><b>抓實際範圍並裁切</b>從四邊 flood-fill 掉背景，只留 Logo 本體</li>
+          <li><b>放入範圍・內縮 <span class="js-inset">80%</span></b>先貼高，太寬自動改貼寬</li>
+          <li><b>背景色回填</b>容器底色 = 原圖背景色，內縮後看起來無縫</li>
+        </ol>
+      </section>
+
+      <div class="status" id="status" role="status" aria-live="polite">
+        <div class="progress" aria-hidden="true"><i id="progressBar"></i></div>
+        <span id="statusText">載入中…</span>
+      </div>
+    </aside>
+
+    <!-- ============================== 主畫面 ============================== -->
+    <main class="main">
+      <header class="main-head">
+        <div>
+          <h1>LOGO 套用畫布</h1>
+          <p>右鍵編輯・滾輪縮放・左鍵左右拖曳縮放・雙擊切換貼齊；把圖檔直接拖進格子也能換圖。</p>
+        </div>
+        <div class="chips" id="chips"></div>
+      </header>
+
+      <section class="canvas-wrap" aria-label="畫布">
+        <div class="canvas" id="ltCanvas">
+          <div class="canvas-top" id="canvasTop" hidden>
+            <span class="canvas-title">示範畫布・品牌日排程</span>
+            <span class="legend">
+              <span class="orange"><i></i>超級品牌日</span>
+              <span class="teal"><i></i>今日旗艦店</span>
+            </span>
+          </div>
+          <div class="canvas-empty" id="canvasEmpty">
+            <div>
+              <svg viewBox="0 0 48 48" aria-hidden="true"><rect x="6" y="10" width="36" height="28" rx="5"/><circle cx="17" cy="21" r="4"/><path d="M6 33l11-9 8 7 6-5 11 9"/></svg>
+              <b>還沒有內容</b>
+              按「一鍵 Demo」看完整效果，或從左側匯入工單 / Logo 圖片
+            </div>
+            <button class="btn" type="button" data-action="demo">一鍵 Demo</button>
+          </div>
+          <div class="cells" id="cells"></div>
+        </div>
+      </section>
+
+      <section class="pipe" aria-labelledby="pipeTitle">
+        <div class="pipe-head">
+          <h2 id="pipeTitle">處理流程明細</h2>
+          <p>每張圖從原圖到套用的四個步驟；綠框 = 偵測到的實際範圍</p>
+        </div>
+        <div class="pipe-list" id="pipeList"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ===== LogoTools 本體（依需要挑選；core + slot 為必要） ===== -->
+  <script src="js/logotools.core.js"></script>
+  <script src="js/logotools.matcher.js"></script>
+  <script src="js/logotools.ticket.js"></script>
+  <script src="js/logotools.slot.js"></script>
+  <script src="js/logotools.editor.js"></script>
+  <script src="js/logotools.hint.js"></script>
+
+  <!-- ===== Demo 專用 ===== -->
+  <script src="demo/demo-assets.js"></script>
+  <script src="demo/demo.js"></script>
+</body>
+</html>
